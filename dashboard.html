@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - AdReward Hub</title>
+    <link rel="stylesheet" href="styles.css">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/@supabase/supabase-js@2"></script>
+</head>
+<body class="dashboard-body">
+    <!-- Dashboard Layout -->
+    <div class="dashboard-layout">
+        <!-- Left Sidebar -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <div class="sidebar-logo">
+                    <i class="fas fa-gem"></i>
+                    <span>AdReward Hub</span>
+                </div>
+            </div>
+            
+            <nav class="sidebar-nav">
+                <ul class="nav-list">
+                    <li class="nav-item">
+                        <a href="#" class="nav-link active" data-section="home">
+                            <i class="fas fa-home"></i>
+                            <span>Home</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="#" class="nav-link" data-section="math">
+                            <i class="fas fa-calculator"></i>
+                            <span>Math</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="#" class="nav-link" data-section="rewards">
+                            <i class="fas fa-gift"></i>
+                            <span>Rewards</span>
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+            
+            <div class="sidebar-footer">
+                <div class="user-info">
+                    <div class="user-avatar">
+                        <i class="fas fa-user"></i>
+                    </div>
+                    <div class="user-details">
+                        <div class="user-name" id="user-name">User</div>
+                        <div class="user-email" id="user-email">user@example.com</div>
+                    </div>
+                </div>
+                <button class="logout-btn" onclick="logout()">
+                    <i class="fas fa-sign-out-alt"></i>
+                    Logout
+                </button>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Top Header -->
+            <header class="dashboard-header">
+                <div class="header-left">
+                    <button class="sidebar-toggle" onclick="toggleSidebar()">
+                        <i class="fas fa-bars"></i>
+                    </button>
+                    <h1 class="page-title" id="page-title">Home</h1>
+                </div>
+                <div class="header-right">
+                    <div class="points-display">
+                        <i class="fas fa-star"></i>
+                        <span id="header-points">0 pts</span>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Content Sections -->
+            <div class="content-wrapper">
+                <!-- Home Section -->
+                <section id="home-section" class="content-section active">
+                    <div class="welcome-card">
+                        <div class="welcome-content">
+                            <h2>Welcome back!</h2>
+                            <p>Ready to earn more points? Click the button below to start watching ads and earning rewards.</p>
+                            <button class="start-earning-btn" onclick="startEarning()">
+                                <i class="fas fa-play"></i>
+                                Start Earning Now
+                            </button>
+                        </div>
+                        <div class="welcome-stats">
+                            <div class="stat-item">
+                                <div class="stat-icon">
+                                    <i class="fas fa-star"></i>
+                                </div>
+                                <div class="stat-info">
+                                    <div class="stat-number" id="total-points">0</div>
+                                    <div class="stat-label">Total Points</div>
+                                </div>
+                            </div>
+                            <div class="stat-item">
+                                <div class="stat-icon">
+                                    <i class="fas fa-eye"></i>
+                                </div>
+                                <div class="stat-info">
+                                    <div class="stat-number" id="ads-watched">0</div>
+                                    <div class="stat-label">Ads Watched</div>
+                                </div>
+                            </div>
+                            <div class="stat-item">
+                                <div class="stat-icon">
+                                    <i class="fas fa-trophy"></i>
+                                </div>
+                                <div class="stat-info">
+                                    <div class="stat-number" id="next-bonus">0</div>
+                                    <div class="stat-label">Next Bonus In</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="recent-activity">
+                        <h3>Recent Activity</h3>
+                        <div class="activity-list" id="activity-list">
+                            <div class="activity-item">
+                                <div class="activity-icon">
+                                    <i class="fas fa-star"></i>
+                                </div>
+                                <div class="activity-content">
+                                    <div class="activity-title">Welcome to AdReward Hub!</div>
+                                    <div class="activity-time">Just now</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Math Section -->
+                <section id="math-section" class="content-section">
+                    <div class="section-header">
+                        <h2>Math Challenges</h2>
+                        <p>Solve math problems to earn bonus points!</p>
+                    </div>
+                    
+                    <div class="math-challenges">
+                        <div class="challenge-card">
+                            <div class="challenge-header">
+                                <h3>Easy Math</h3>
+                                <div class="challenge-reward">+5 pts</div>
+                            </div>
+                            <div class="challenge-content">
+                                <div class="math-problem" id="math-problem">
+                                    <span id="num1">5</span> + <span id="num2">3</span> = ?
+                                </div>
+                                <div class="math-answer">
+                                    <input type="number" id="math-answer" placeholder="Your answer">
+                                    <button onclick="checkMathAnswer()">Submit</button>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="challenge-card">
+                            <div class="challenge-header">
+                                <h3>Medium Math</h3>
+                                <div class="challenge-reward">+10 pts</div>
+                            </div>
+                            <div class="challenge-content">
+                                <div class="math-problem" id="math-problem-medium">
+                                    <span id="num1-medium">12</span> × <span id="num2-medium">7</span> = ?
+                                </div>
+                                <div class="math-answer">
+                                    <input type="number" id="math-answer-medium" placeholder="Your answer">
+                                    <button onclick="checkMathAnswerMedium()">Submit</button>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="challenge-card">
+                            <div class="challenge-header">
+                                <h3>Hard Math</h3>
+                                <div class="challenge-reward">+20 pts</div>
+                            </div>
+                            <div class="challenge-content">
+                                <div class="math-problem" id="math-problem-hard">
+                                    <span id="num1-hard">25</span> + <span id="num2-hard">17</span> × <span id="num3-hard">2</span> = ?
+                                </div>
+                                <div class="math-answer">
+                                    <input type="number" id="math-answer-hard" placeholder="Your answer">
+                                    <button onclick="checkMathAnswerHard()">Submit</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Rewards Section -->
+                <section id="rewards-section" class="content-section">
+                    <div class="section-header">
+                        <h2>Rewards & Achievements</h2>
+                        <p>Track your progress and unlock new rewards!</p>
+                    </div>
+                    
+                    <div class="rewards-grid">
+                        <div class="reward-card">
+                            <div class="reward-icon">
+                                <i class="fas fa-star"></i>
+                            </div>
+                            <div class="reward-info">
+                                <h3>First Steps</h3>
+                                <p>Watch your first ad</p>
+                                <div class="reward-progress">
+                                    <div class="progress-bar">
+                                        <div class="progress-fill" id="first-steps-progress"></div>
+                                    </div>
+                                    <span id="first-steps-text">0/1</span>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="reward-card">
+                            <div class="reward-icon">
+                                <i class="fas fa-fire"></i>
+                            </div>
+                            <div class="reward-info">
+                                <h3>Ad Master</h3>
+                                <p>Watch 10 ads</p>
+                                <div class="reward-progress">
+                                    <div class="progress-bar">
+                                        <div class="progress-fill" id="ad-master-progress"></div>
+                                    </div>
+                                    <span id="ad-master-text">0/10</span>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="reward-card">
+                            <div class="reward-icon">
+                                <i class="fas fa-crown"></i>
+                            </div>
+                            <div class="reward-info">
+                                <h3>Point Collector</h3>
+                                <p>Earn 100 points</p>
+                                <div class="reward-progress">
+                                    <div class="progress-bar">
+                                        <div class="progress-fill" id="point-collector-progress"></div>
+                                    </div>
+                                    <span id="point-collector-text">0/100</span>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="reward-card">
+                            <div class="reward-icon">
+                                <i class="fas fa-trophy"></i>
+                            </div>
+                            <div class="reward-info">
+                                <h3>Math Wizard</h3>
+                                <p>Solve 5 math problems</p>
+                                <div class="reward-progress">
+                                    <div class="progress-bar">
+                                        <div class="progress-fill" id="math-wizard-progress"></div>
+                                    </div>
+                                    <span id="math-wizard-text">0/5</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </main>
+    </div>
+
+    <!-- Ad Modal (same as main site) -->
+    <div id="ad-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Advertisement</h3>
+                <span class="close" onclick="closeAdModal()">&times;</span>
+            </div>
+            <div class="modal-body">
+                <div id="ad-content"></div>
+                <div class="ad-timer">
+                    <div class="timer-circle">
+                        <span id="timer-text">30</span>
+                    </div>
+                    <p>Please watch the ad for <span id="timer-seconds">30</span> seconds to earn your points</p>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button id="claim-reward" class="claim-button" disabled onclick="claimReward()">
+                    <i class="fas fa-star"></i>
+                    Claim Points
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script src="dashboard.js"></script>
+</body>
+</html>
