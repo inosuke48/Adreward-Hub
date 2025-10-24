@@ -1,4 +1,4 @@
-# Supabase Setup Guide for AdReward Hub
+# Supabase Setup Guide for AdReward Hub / ID Cards Shop
 
 This guide will help you set up Supabase for your AdReward Hub website.
 
@@ -32,7 +32,7 @@ const SUPABASE_URL = 'https://your-project-id.supabase.co';
 const SUPABASE_ANON_KEY = 'your-anon-key-here';
 ```
 
-## 4. Create Database Tables
+## 4. Create Database Tables (AdReward)
 
 In your Supabase dashboard, go to **SQL Editor** and run the following SQL commands:
 
@@ -118,6 +118,77 @@ CREATE POLICY "Users can view own ad views" ON ad_views
     FOR SELECT USING (auth.uid() = user_id);
 ```
 
+## 4b. Create Ecommerce Tables (Products + Orders)
+
+Run this in the SQL Editor to add ecommerce support:
+
+```sql
+-- Products
+create table if not exists products (
+  id bigserial primary key,
+  title text not null,
+  description text,
+  price numeric(10,2) not null check (price >= 0),
+  status text not null default 'active' check (status in ('active','inactive')),
+  image_url text,
+  created_at timestamptz default now(),
+  updated_at timestamptz default now()
+);
+
+alter table products enable row level security;
+
+create policy if not exists "Public can read active products" on products
+  for select using (status = 'active');
+
+-- Demo-only: allow managing products from client (remove in production)
+create policy if not exists "Public can insert products (demo)" on products
+  for insert to anon with check (true);
+create policy if not exists "Public can update products (demo)" on products
+  for update to anon using (true);
+create policy if not exists "Public can delete products (demo)" on products
+  for delete to anon using (true);
+
+-- Orders
+create table if not exists orders (
+  id bigserial primary key,
+  customer_name text not null,
+  customer_email text not null,
+  customer_phone text,
+  shipping_address text not null,
+  status text not null default 'pending' check (status in ('pending','processing','shipped','delivered','cancelled')),
+  items jsonb not null,
+  total numeric(10,2) not null check (total >= 0),
+  created_at timestamptz default now(),
+  updated_at timestamptz default now()
+);
+
+alter table orders enable row level security;
+create policy if not exists "Public can create orders" on orders for insert with check (true);
+create policy if not exists "Public can read orders (demo)" on orders for select using (true);
+create policy if not exists "Public can update orders (demo)" on orders for update using (true);
+```
+
+## 5. Storage Bucket for Product Images
+
+Create a public bucket called `product-images` (Storage → Create bucket). For demo, set Public = Enabled. In production, keep private and serve signed URLs.
+
+Add storage policies (SQL) so the site can upload/read images with the public anon key (demo-only):
+
+```sql
+-- Storage policies for product images (demo)
+create policy if not exists "Public can read product images" on storage.objects
+  for select to anon using (bucket_id = 'product-images');
+
+create policy if not exists "Public can upload product images (demo)" on storage.objects
+  for insert to anon with check (bucket_id = 'product-images');
+
+create policy if not exists "Public can update product images (demo)" on storage.objects
+  for update to anon using (bucket_id = 'product-images');
+
+create policy if not exists "Public can delete product images (demo)" on storage.objects
+  for delete to anon using (bucket_id = 'product-images');
+```
+
 ## 5. Add Your First Ad
 
 After setting up the database, you can add your first ad through the admin panel:
@@ -142,7 +213,7 @@ The system is now ready to use with real-time data synchronization!
 The admin panel uses a simple local authentication system (not Supabase auth):
 
 **Default Admin Credentials:**
-- **Email**: `admin@adreward.com`
+- **Email**: `admin@idcards.shop`
 - **Password**: `admin123`
 
 **To access the admin panel:**
@@ -166,10 +237,10 @@ The admin panel uses a simple local authentication system (not Supabase auth):
 ## 8. Test Your Setup
 
 1. Open your website
-2. Click "Start Earning Now"
-3. Try to register a new account
-4. Check your email for verification (if email confirmation is enabled)
-5. Login and test the ad viewing functionality
+2. Add a product in `admin.html` (optional: upload an image)
+3. Open storefront and add to cart
+4. Place order from the cart drawer
+5. Update order status in admin Orders tab
 
 ## 9. Admin Panel Features
 
