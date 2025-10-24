@@ -1,409 +1,234 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Admin Panel - AdReward Hub</title>
-    <link rel="stylesheet" href="styles.css">
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <script src="https://unpkg.com/@supabase/supabase-js@2"></script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ID Cards Shop - Admin</title>
+  <link rel="stylesheet" href="styles.css" />
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://unpkg.com/@supabase/supabase-js@2"></script>
 </head>
 <body class="admin-body">
-    <!-- Admin Navigation -->
-    <nav class="admin-navbar">
-        <div class="nav-container">
-            <div class="nav-logo">
-                <i class="fas fa-cog"></i>
-                <span>Admin Panel</span>
-            </div>
-            <div class="nav-menu">
-                <a href="index.html" class="nav-link">
-                    <i class="fas fa-home"></i> Back to Site
-                </a>
-                <a href="#" class="nav-link" onclick="logout()">
-                    <i class="fas fa-sign-out-alt"></i> Logout
-                </a>
-            </div>
-        </div>
-    </nav>
+  <!-- Admin Navigation -->
+  <nav class="admin-navbar">
+    <div class="nav-container">
+      <div class="nav-logo"><i class="fas fa-cog"></i><span>Admin Panel</span></div>
+      <div class="nav-menu">
+        <a href="index.html" class="nav-link"><i class="fas fa-home"></i> Back to Site</a>
+      </div>
+    </div>
+  </nav>
 
-    <!-- Login Form -->
-    <div id="login-form" class="login-container">
-        <div class="login-card">
-            <div class="login-header">
-                <i class="fas fa-shield-alt"></i>
-                <h2>Admin Login</h2>
-                <p>Enter your credentials to access the admin panel</p>
-                <div class="login-credentials">
-                    <small><strong>Default Credentials:</strong><br>
-                    Email: admin@adreward.com<br>
-                    Password: admin123</small>
-                </div>
+  <!-- Login Form -->
+  <div id="login-form" class="login-container">
+    <div class="login-card">
+      <div class="login-header">
+        <i class="fas fa-shield-alt"></i>
+        <h2>Admin Login</h2>
+        <p>Enter your credentials to access the admin panel</p>
+        <div class="login-credentials">
+          <small><strong>Default Credentials:</strong><br />Email: admin@idcards.shop<br />Password: admin123</small>
+        </div>
+      </div>
+      <form id="admin-login" class="login-form">
+        <div class="form-group">
+          <label for="username">Email</label>
+          <input type="email" id="username" name="username" required />
+        </div>
+        <div class="form-group">
+          <label for="password">Password</label>
+          <input type="password" id="password" name="password" required />
+        </div>
+        <button type="submit" class="login-button"><i class="fas fa-sign-in-alt"></i> Login</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Admin Dashboard -->
+  <div id="admin-dashboard" class="admin-dashboard" style="display: none;">
+    <div class="container">
+      <div class="dashboard-header">
+        <h1>Store Management</h1>
+        <div class="dashboard-stats">
+          <div class="stat-card">
+            <div class="stat-icon"><i class="fas fa-box"></i></div>
+            <div class="stat-info"><div class="stat-number" id="stat-products">0</div><div class="stat-label">Products</div></div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon"><i class="fas fa-receipt"></i></div>
+            <div class="stat-info"><div class="stat-number" id="stat-orders">0</div><div class="stat-label">Orders</div></div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon"><i class="fas fa-dollar-sign"></i></div>
+            <div class="stat-info"><div class="stat-number" id="stat-revenue">$0.00</div><div class="stat-label">Revenue</div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tabs -->
+      <div class="admin-tabs">
+        <button class="tab-button active" onclick="showTab('products')"><i class="fas fa-box"></i> Products</button>
+        <button class="tab-button" onclick="showTab('orders')"><i class="fas fa-receipt"></i> Orders</button>
+        <button class="tab-button" onclick="showTab('settings')"><i class="fas fa-cog"></i> Settings</button>
+      </div>
+
+      <!-- Products Tab -->
+      <div id="products-tab" class="tab-content active">
+        <div class="tab-header">
+          <h2>Products</h2>
+          <button class="add-button" onclick="showAddProductForm()"><i class="fas fa-plus"></i> Add Product</button>
+        </div>
+
+        <div id="add-product-form" class="add-ad-form" style="display:none;">
+          <div class="form-card">
+            <div class="form-header">
+              <h3>Add New Product</h3>
+              <button class="close-button" onclick="hideAddProductForm()"><i class="fas fa-times"></i></button>
             </div>
-            <form id="admin-login" class="login-form">
+            <form id="new-product-form" class="ad-form">
+              <div class="form-row">
                 <div class="form-group">
-                    <label for="username">Email</label>
-                    <input type="email" id="username" name="username" required>
+                  <label for="prod-title">Title</label>
+                  <input type="text" id="prod-title" name="title" required />
                 </div>
                 <div class="form-group">
-                    <label for="password">Password</label>
-                    <input type="password" id="password" name="password" required>
+                  <label for="prod-price">Price</label>
+                  <input type="number" step="0.01" id="prod-price" name="price" required />
                 </div>
-                <button type="submit" class="login-button">
-                    <i class="fas fa-sign-in-alt"></i>
-                    Login
-                </button>
+              </div>
+              <div class="form-group">
+                <label for="prod-desc">Description</label>
+                <textarea id="prod-desc" name="description" rows="3"></textarea>
+              </div>
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="prod-image">Image</label>
+                  <input type="file" id="prod-image" accept="image/*" />
+                </div>
+                <div class="form-group">
+                  <label for="prod-status">Status</label>
+                  <select id="prod-status" name="status">
+                    <option value="active">Active</option>
+                    <option value="inactive">Inactive</option>
+                  </select>
+                </div>
+              </div>
+              <div class="form-actions">
+                <button type="button" class="cancel-button" onclick="hideAddProductForm()">Cancel</button>
+                <button type="submit" class="save-button"><i class="fas fa-save"></i> Save Product</button>
+              </div>
             </form>
-            <div class="login-footer">
-                <p>Default credentials: admin / admin123</p>
-            </div>
+          </div>
         </div>
-    </div>
 
-    <!-- Admin Dashboard -->
-    <div id="admin-dashboard" class="admin-dashboard" style="display: none;">
-        <div class="container">
-            <!-- Dashboard Header -->
-            <div class="dashboard-header">
-                <h1>Admin Dashboard</h1>
-                <div class="dashboard-stats">
-                    <div class="stat-card">
-                        <div class="stat-icon">
-                            <i class="fas fa-ad"></i>
-                        </div>
-                        <div class="stat-info">
-                            <div class="stat-number" id="total-ads">0</div>
-                            <div class="stat-label">Total Ads</div>
-                        </div>
-                    </div>
-                    <div class="stat-card">
-                        <div class="stat-icon">
-                            <i class="fas fa-eye"></i>
-                        </div>
-                        <div class="stat-info">
-                            <div class="stat-number" id="total-views">0</div>
-                            <div class="stat-label">Total Views</div>
-                        </div>
-                    </div>
-                    <div class="stat-card">
-                        <div class="stat-icon">
-                            <i class="fas fa-star"></i>
-                        </div>
-                        <div class="stat-info">
-                            <div class="stat-number" id="total-revenue">0 pts</div>
-                            <div class="stat-label">Total Points</div>
-                        </div>
-                    </div>
-                    <div class="stat-card">
-                        <div class="stat-icon">
-                            <i class="fas fa-users"></i>
-                        </div>
-                        <div class="stat-info">
-                            <div class="stat-number" id="total-users">0</div>
-                            <div class="stat-label">Total Users</div>
-                        </div>
-                    </div>
-                </div>
+        <div class="ads-list">
+          <div class="list-header">
+            <div class="search-box"><i class="fas fa-search"></i><input type="text" id="search-products" placeholder="Search products..." /></div>
+          </div>
+          <div class="ads-table">
+            <div class="table-header">
+              <div class="col-title">Title</div>
+              <div class="col-category">Price</div>
+              <div class="col-reward">Status</div>
+              <div class="col-duration">Image</div>
+              <div class="col-status">Created</div>
+              <div class="col-views">Actions</div>
+              <div class="col-actions"></div>
             </div>
-
-            <!-- Tabs -->
-            <div class="admin-tabs">
-                <button class="tab-button active" onclick="showTab('ads')">
-                    <i class="fas fa-ad"></i>
-                    Manage Ads
-                </button>
-                <button class="tab-button" onclick="showTab('analytics')">
-                    <i class="fas fa-chart-bar"></i>
-                    Analytics
-                </button>
-                <button class="tab-button" onclick="showTab('settings')">
-                    <i class="fas fa-cog"></i>
-                    Settings
-                </button>
-            </div>
-
-            <!-- Ads Management Tab -->
-            <div id="ads-tab" class="tab-content active">
-                <div class="tab-header">
-                    <h2>Ad Management</h2>
-                    <button class="add-button" onclick="showAddAdForm()">
-                        <i class="fas fa-plus"></i>
-                        Add New Ad
-                    </button>
-                </div>
-
-                <!-- Add Ad Form -->
-                <div id="add-ad-form" class="add-ad-form" style="display: none;">
-                    <div class="form-card">
-                        <div class="form-header">
-                            <h3>Add New Advertisement</h3>
-                            <button class="close-button" onclick="hideAddAdForm()">
-                                <i class="fas fa-times"></i>
-                            </button>
-                        </div>
-                        <form id="new-ad-form" class="ad-form">
-                            <div class="form-row">
-                                <div class="form-group">
-                                    <label for="ad-title">Ad Title</label>
-                                    <input type="text" id="ad-title" name="title" required>
-                                </div>
-                                <div class="form-group">
-                                    <label for="ad-category">Category</label>
-                                    <select id="ad-category" name="category" required>
-                                        <option value="">Select Category</option>
-                                        <option value="technology">Technology</option>
-                                        <option value="finance">Finance</option>
-                                        <option value="health">Health</option>
-                                        <option value="entertainment">Entertainment</option>
-                                        <option value="shopping">Shopping</option>
-                                        <option value="other">Other</option>
-                                    </select>
-                                </div>
-                            </div>
-                            <div class="form-group">
-                                <label for="ad-description">Description</label>
-                                <textarea id="ad-description" name="description" rows="3" required></textarea>
-                            </div>
-                            <div class="form-row">
-                                <div class="form-group">
-                                    <label for="ad-url">Ad URL</label>
-                                    <input type="url" id="ad-url" name="url" required placeholder="https://example.com">
-                                </div>
-                                <div class="form-group">
-                                    <label for="ad-reward">Points Amount</label>
-                                    <input type="number" id="ad-reward" name="reward" min="1" max="10" value="1" required>
-                                </div>
-                            </div>
-                            <div class="form-group">
-                                <label for="ad-code">Ad Code (HTML/JavaScript)</label>
-                                <textarea id="ad-code" name="code" rows="6" placeholder="Paste your ad code here (HTML, JavaScript, or iframe)"></textarea>
-                            </div>
-                            <div class="form-row">
-                                <div class="form-group">
-                                    <label for="ad-duration">Duration (seconds)</label>
-                                    <input type="number" id="ad-duration" name="duration" min="5" max="300" value="30" required>
-                                </div>
-                                <div class="form-group">
-                                    <label for="ad-status">Status</label>
-                                    <select id="ad-status" name="status">
-                                        <option value="active">Active</option>
-                                        <option value="inactive">Inactive</option>
-                                    </select>
-                                </div>
-                            </div>
-                            <div class="form-actions">
-                                <button type="button" class="cancel-button" onclick="hideAddAdForm()">Cancel</button>
-                                <button type="submit" class="save-button">
-                                    <i class="fas fa-save"></i>
-                                    Save Ad
-                                </button>
-                            </div>
-                        </form>
-                    </div>
-                </div>
-
-                <!-- Ads List -->
-                <div class="ads-list">
-                    <div class="list-header">
-                        <div class="search-box">
-                            <i class="fas fa-search"></i>
-                            <input type="text" id="search-ads" placeholder="Search ads...">
-                        </div>
-                        <div class="filter-box">
-                            <select id="filter-category">
-                                <option value="">All Categories</option>
-                                <option value="technology">Technology</option>
-                                <option value="finance">Finance</option>
-                                <option value="health">Health</option>
-                                <option value="entertainment">Entertainment</option>
-                                <option value="shopping">Shopping</option>
-                                <option value="other">Other</option>
-                            </select>
-                        </div>
-                    </div>
-                    <div id="ads-table" class="ads-table">
-                        <div class="table-header">
-                            <div class="col-title">Title</div>
-                            <div class="col-category">Category</div>
-                            <div class="col-reward">Points</div>
-                            <div class="col-duration">Duration</div>
-                            <div class="col-status">Status</div>
-                            <div class="col-views">Views</div>
-                            <div class="col-actions">Actions</div>
-                        </div>
-                        <div id="ads-list-content" class="table-body">
-                            <!-- Ads will be populated here -->
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Analytics Tab -->
-            <div id="analytics-tab" class="tab-content">
-                <div class="tab-header">
-                    <h2>Analytics Dashboard</h2>
-                </div>
-                <div class="analytics-grid">
-                    <div class="analytics-card">
-                        <h3>Ad Performance</h3>
-                        <div class="chart-placeholder">
-                            <i class="fas fa-chart-line"></i>
-                            <p>Ad views over time</p>
-                        </div>
-                    </div>
-                    <div class="analytics-card">
-                        <h3>Top Performing Ads</h3>
-                        <div id="top-ads-list" class="top-ads-list">
-                            <!-- Top ads will be populated here -->
-                        </div>
-                    </div>
-                    <div class="analytics-card">
-                        <h3>Category Distribution</h3>
-                        <div class="chart-placeholder">
-                            <i class="fas fa-chart-pie"></i>
-                            <p>Ads by category</p>
-                        </div>
-                    </div>
-                    <div class="analytics-card">
-                        <h3>Revenue Summary</h3>
-                        <div class="revenue-summary">
-                            <div class="revenue-item">
-                                <span>Total Revenue</span>
-                                <span id="total-revenue-analytics">$0.00</span>
-                            </div>
-                            <div class="revenue-item">
-                                <span>This Month</span>
-                                <span id="monthly-revenue">$0.00</span>
-                            </div>
-                            <div class="revenue-item">
-                                <span>Average per Ad</span>
-                                <span id="avg-revenue">$0.00</span>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Settings Tab -->
-            <div id="settings-tab" class="tab-content">
-                <div class="tab-header">
-                    <h2>Settings</h2>
-                </div>
-                <div class="settings-grid">
-                    <div class="settings-card">
-                        <h3>General Settings</h3>
-                        <form id="general-settings" class="settings-form">
-                            <div class="form-group">
-                                <label for="site-title">Site Title</label>
-                                <input type="text" id="site-title" name="siteTitle" value="AdReward Hub">
-                            </div>
-                            <div class="form-group">
-                                <label for="default-reward">Default Points Amount</label>
-                                <input type="number" id="default-reward" name="defaultReward" min="1" max="10" value="1">
-                            </div>
-                            <div class="form-group">
-                                <label for="default-duration">Default Ad Duration (seconds)</label>
-                                <input type="number" id="default-duration" name="defaultDuration" min="5" max="300" value="30">
-                            </div>
-                            <button type="submit" class="save-button">
-                                <i class="fas fa-save"></i>
-                                Save Settings
-                            </button>
-                        </form>
-                    </div>
-                    <div class="settings-card">
-                        <h3>Security Settings</h3>
-                        <form id="security-settings" class="settings-form">
-                            <div class="form-group">
-                                <label for="admin-username">Admin Username</label>
-                                <input type="text" id="admin-username" name="adminUsername" value="admin">
-                            </div>
-                            <div class="form-group">
-                                <label for="admin-password">Admin Password</label>
-                                <input type="password" id="admin-password" name="adminPassword" placeholder="Enter new password">
-                            </div>
-                            <button type="submit" class="save-button">
-                                <i class="fas fa-save"></i>
-                                Update Password
-                            </button>
-                        </form>
-                    </div>
-                </div>
-            </div>
+            <div id="products-list" class="table-body"></div>
+          </div>
         </div>
-    </div>
+      </div>
 
-    <!-- Edit Ad Modal -->
-    <div id="edit-ad-modal" class="modal">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h3>Edit Advertisement</h3>
-                <span class="close" onclick="closeEditModal()">&times;</span>
+      <!-- Orders Tab -->
+      <div id="orders-tab" class="tab-content">
+        <div class="tab-header"><h2>Orders</h2></div>
+        <div class="ads-list">
+          <div class="ads-table">
+            <div class="table-header">
+              <div class="col-title">Order ID</div>
+              <div class="col-category">Customer</div>
+              <div class="col-reward">Email</div>
+              <div class="col-duration">Total</div>
+              <div class="col-status">Status</div>
+              <div class="col-views">Date</div>
+              <div class="col-actions">Actions</div>
             </div>
-            <div class="modal-body">
-                <form id="edit-ad-form" class="ad-form">
-                    <input type="hidden" id="edit-ad-id">
-                    <div class="form-row">
-                        <div class="form-group">
-                            <label for="edit-ad-title">Ad Title</label>
-                            <input type="text" id="edit-ad-title" name="title" required>
-                        </div>
-                        <div class="form-group">
-                            <label for="edit-ad-category">Category</label>
-                            <select id="edit-ad-category" name="category" required>
-                                <option value="technology">Technology</option>
-                                <option value="finance">Finance</option>
-                                <option value="health">Health</option>
-                                <option value="entertainment">Entertainment</option>
-                                <option value="shopping">Shopping</option>
-                                <option value="other">Other</option>
-                            </select>
-                        </div>
-                    </div>
-                    <div class="form-group">
-                        <label for="edit-ad-description">Description</label>
-                        <textarea id="edit-ad-description" name="description" rows="3" required></textarea>
-                    </div>
-                    <div class="form-row">
-                        <div class="form-group">
-                            <label for="edit-ad-url">Ad URL</label>
-                            <input type="url" id="edit-ad-url" name="url" required>
-                        </div>
-                        <div class="form-group">
-                            <label for="edit-ad-reward">Points Amount</label>
-                            <input type="number" id="edit-ad-reward" name="reward" min="1" max="10" required>
-                        </div>
-                    </div>
-                    <div class="form-group">
-                        <label for="edit-ad-code">Ad Code (HTML/JavaScript)</label>
-                        <textarea id="edit-ad-code" name="code" rows="6"></textarea>
-                    </div>
-                    <div class="form-row">
-                        <div class="form-group">
-                            <label for="edit-ad-duration">Duration (seconds)</label>
-                            <input type="number" id="edit-ad-duration" name="duration" min="5" max="300" required>
-                        </div>
-                        <div class="form-group">
-                            <label for="edit-ad-status">Status</label>
-                            <select id="edit-ad-status" name="status">
-                                <option value="active">Active</option>
-                                <option value="inactive">Inactive</option>
-                            </select>
-                        </div>
-                    </div>
-                </form>
-            </div>
-            <div class="modal-footer">
-                <button type="button" class="cancel-button" onclick="closeEditModal()">Cancel</button>
-                <button type="button" class="save-button" onclick="saveEditedAd()">
-                    <i class="fas fa-save"></i>
-                    Save Changes
-                </button>
-            </div>
+            <div id="orders-list" class="table-body"></div>
+          </div>
         </div>
-    </div>
+      </div>
 
-    <script src="admin.js"></script>
+      <!-- Settings Tab -->
+      <div id="settings-tab" class="tab-content">
+        <div class="tab-header"><h2>Settings</h2></div>
+        <div class="settings-grid">
+          <div class="settings-card">
+            <h3>Admin Credentials (local)</h3>
+            <form id="security-settings" class="settings-form">
+              <div class="form-group">
+                <label for="admin-username">Admin Email</label>
+                <input type="email" id="admin-username" value="admin@idcards.shop" />
+              </div>
+              <div class="form-group">
+                <label for="admin-password">Admin Password</label>
+                <input type="password" id="admin-password" placeholder="Enter new password" />
+              </div>
+              <button type="submit" class="save-button"><i class="fas fa-save"></i> Save</button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Edit Product Modal -->
+  <div id="edit-ad-modal" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>Edit Product</h3>
+        <span class="close" onclick="closeEditModal()">&times;</span>
+      </div>
+      <div class="modal-body">
+        <form id="edit-ad-form" class="ad-form">
+          <input type="hidden" id="edit-ad-id" />
+          <div class="form-row">
+            <div class="form-group">
+              <label for="edit-ad-title">Title</label>
+              <input type="text" id="edit-ad-title" required />
+            </div>
+            <div class="form-group">
+              <label for="edit-ad-reward">Price</label>
+              <input type="number" id="edit-ad-reward" step="0.01" required />
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="edit-ad-description">Description</label>
+            <textarea id="edit-ad-description" rows="3"></textarea>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="edit-ad-status">Status</label>
+              <select id="edit-ad-status">
+                <option value="active">Active</option>
+                <option value="inactive">Inactive</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="edit-image">Image</label>
+              <input type="file" id="edit-image" accept="image/*" />
+            </div>
+          </div>
+        </form>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="cancel-button" onclick="closeEditModal()">Cancel</button>
+        <button type="button" class="save-button" onclick="saveEditedAd()"><i class="fas fa-save"></i> Save Changes</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="admin.js"></script>
 </body>
 </html>

@@ -1,216 +1,180 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AdReward Hub - Earn Points by Viewing Ads</title>
-    <link rel="stylesheet" href="styles.css">
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <script src="https://unpkg.com/@supabase/supabase-js@2"></script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ID Cards Shop - Modern Ecommerce</title>
+  <link rel="stylesheet" href="styles.css" />
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://unpkg.com/@supabase/supabase-js@2"></script>
+  <meta name="description" content="Order professional ID cards online. High-quality PVC, custom designs, fast delivery." />
 </head>
 <body>
-    <!-- Navigation -->
-    <nav class="navbar">
-        <div class="nav-container">
-            <div class="nav-logo">
-                <i class="fas fa-gem"></i>
-                <span>AdReward Hub</span>
-            </div>
-            <div class="nav-menu">
-                <a href="#home" class="nav-link">Home</a>
-                <a href="#" class="nav-link" id="user-menu" style="display: none;">
-                    <i class="fas fa-user"></i>
-                    <span id="user-email"></span>
-                </a>
-                <a href="#" class="nav-link" id="logout-btn" style="display: none;" onclick="logout()">
-                    <i class="fas fa-sign-out-alt"></i>
-                    Logout
-                </a>
-            </div>
-            <div class="hamburger">
-                <span></span>
-                <span></span>
-                <span></span>
-            </div>
-        </div>
-    </nav>
-
-    <!-- Hero Section -->
-    <section id="home" class="hero">
-        <div class="hero-container">
-            <div class="hero-content">
-                <h1 class="hero-title">
-                    Earn <span class="gradient-text">Points</span> by 
-                    <br>Viewing Ads
-                </h1>
-                <p class="hero-description">
-                    Join thousands of users earning points by watching carefully curated advertisements. 
-                    Start earning today with our secure and transparent platform.
-                </p>
-                <div class="hero-stats">
-                    <div class="stat">
-                        <div class="stat-number">10,000+</div>
-                        <div class="stat-label">Active Users</div>
-                    </div>
-                    <div class="stat">
-                        <div class="stat-number">1M+</div>
-                        <div class="stat-label">Points Earned</div>
-                    </div>
-                    <div class="stat">
-                        <div class="stat-number">4.9★</div>
-                        <div class="stat-label">Rating</div>
-                    </div>
-                </div>
-                <button class="cta-button" onclick="startEarning()">
-                    <i class="fas fa-play"></i>
-                    Start Earning Now
-                </button>
-            </div>
-            <div class="hero-visual">
-                <div class="floating-card">
-                    <div class="card-header">
-                        <i class="fas fa-star"></i>
-                        <span>Your Points</span>
-                    </div>
-                    <div class="card-amount">0 pts</div>
-                    <div class="card-progress">
-                        <div class="progress-bar">
-                            <div class="progress-fill"></div>
-                        </div>
-                        <span>Next bonus in 3 ads</span>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </section>
-
-
-
-
-
-    <!-- Footer -->
-    <footer class="footer">
-        <div class="container">
-            <div class="footer-content">
-                <div class="footer-section">
-                    <div class="footer-logo">
-                        <i class="fas fa-gem"></i>
-                        <span>AdReward Hub</span>
-                    </div>
-                    <p>Earn points by viewing ads. Join our community today!</p>
-                </div>
-                <div class="footer-section">
-                    <h4>Quick Links</h4>
-                    <ul>
-                        <li><a href="#home">Home</a></li>
-                    </ul>
-                </div>
-                <div class="footer-section">
-                    <h4>Legal</h4>
-                    <ul>
-                        <li><a href="#">Privacy Policy</a></li>
-                        <li><a href="#">Terms of Service</a></li>
-                        <li><a href="#">Cookie Policy</a></li>
-                    </ul>
-                </div>
-                <div class="footer-section">
-                    <h4>Follow Us</h4>
-                    <div class="social-links">
-                        <a href="#"><i class="fab fa-facebook"></i></a>
-                        <a href="#"><i class="fab fa-twitter"></i></a>
-                        <a href="#"><i class="fab fa-instagram"></i></a>
-                        <a href="#"><i class="fab fa-linkedin"></i></a>
-                    </div>
-                </div>
-            </div>
-            <div class="footer-bottom">
-                <p>&copy; 2024 AdReward Hub. All rights reserved.</p>
-            </div>
-        </div>
-    </footer>
-
-    <!-- Authentication Modal -->
-    <div id="auth-modal" class="modal">
-        <div class="modal-content auth-modal-content">
-            <div class="modal-header">
-                <h3>Join AdReward Hub</h3>
-                <span class="close" onclick="closeAuthModal()">&times;</span>
-            </div>
-            <div class="modal-body">
-                <div class="auth-tabs">
-                    <button class="auth-tab-button active" onclick="showAuthTab('login')">Login</button>
-                    <button class="auth-tab-button" onclick="showAuthTab('register')">Register</button>
-                </div>
-                
-                <!-- Login Form -->
-                <div id="login-form" class="auth-form active">
-                    <form id="login-form-element">
-                        <div class="form-group">
-                            <label for="login-email">Email</label>
-                            <input type="email" id="login-email" name="email" required>
-                        </div>
-                        <div class="form-group">
-                            <label for="login-password">Password</label>
-                            <input type="password" id="login-password" name="password" required>
-                        </div>
-                        <button type="submit" class="auth-button">
-                            <i class="fas fa-sign-in-alt"></i>
-                            Login
-                        </button>
-                    </form>
-                </div>
-                
-                <!-- Register Form -->
-                <div id="register-form" class="auth-form">
-                    <form id="register-form-element">
-                        <div class="form-group">
-                            <label for="register-email">Email</label>
-                            <input type="email" id="register-email" name="email" required>
-                        </div>
-                        <div class="form-group">
-                            <label for="register-password">Password</label>
-                            <input type="password" id="register-password" name="password" required minlength="6">
-                        </div>
-                        <div class="form-group">
-                            <label for="register-confirm-password">Confirm Password</label>
-                            <input type="password" id="register-confirm-password" name="confirmPassword" required>
-                        </div>
-                        <button type="submit" class="auth-button">
-                            <i class="fas fa-user-plus"></i>
-                            Register
-                        </button>
-                    </form>
-                </div>
-            </div>
-        </div>
+  <!-- Navbar -->
+  <nav class="navbar">
+    <div class="nav-container">
+      <div class="nav-logo">
+        <i class="fas fa-id-card"></i>
+        <span>ID Cards Shop</span>
+      </div>
+      <div class="nav-menu">
+        <a href="#products" class="nav-link">Shop</a>
+        <a href="admin.html" class="nav-link admin-link"><i class="fas fa-shield-alt"></i> Admin</a>
+        <a href="#" class="nav-link" id="cart-button">
+          <i class="fas fa-shopping-cart"></i>
+          <span id="cart-count" class="cart-count">0</span>
+        </a>
+      </div>
+      <div class="hamburger" id="hamburger">
+        <span></span>
+        <span></span>
+        <span></span>
+      </div>
     </div>
+  </nav>
 
-    <!-- Ad Modal -->
-    <div id="ad-modal" class="modal">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h3>Advertisement</h3>
-                <span class="close" onclick="closeAdModal()">&times;</span>
-            </div>
-            <div class="modal-body">
-                <div id="ad-content"></div>
-                <div class="ad-timer">
-                    <div class="timer-circle">
-                        <span id="timer-text">30</span>
-                    </div>
-                    <p>Please watch the ad for <span id="timer-seconds">30</span> seconds to earn your points</p>
-                </div>
-            </div>
-            <div class="modal-footer">
-                <button id="claim-reward" class="claim-button" disabled onclick="claimReward()">
-                    <i class="fas fa-star"></i>
-                    Claim Points
-                </button>
-            </div>
+  <!-- Hero -->
+  <section class="hero">
+    <div class="hero-container">
+      <div class="hero-content">
+        <h1 class="hero-title">Professional <span class="gradient-text">ID Cards</span> for Your Team</h1>
+        <p class="hero-description">
+          Custom PVC ID cards with premium print quality, durable materials, and fast turnaround. Perfect for
+          businesses, schools, and events.
+        </p>
+        <div class="hero-stats">
+          <div class="stat">
+            <div class="stat-number">10k+</div>
+            <div class="stat-label">Cards Printed</div>
+          </div>
+          <div class="stat">
+            <div class="stat-number">48h</div>
+            <div class="stat-label">Fast Dispatch</div>
+          </div>
+          <div class="stat">
+            <div class="stat-number">4.9★</div>
+            <div class="stat-label">Customer Rating</div>
+          </div>
         </div>
+        <a href="#products" class="cta-button"><i class="fas fa-store"></i> Shop Now</a>
+      </div>
+      <div class="hero-visual">
+        <div class="floating-card">
+          <div class="card-header"><i class="fas fa-id-card"></i><span>Premium PVC Cards</span></div>
+          <div class="card-amount">From $7.99</div>
+          <div class="card-progress">
+            <div class="progress-bar"><div class="progress-fill"></div></div>
+            <span>High durability & crisp print</span>
+          </div>
+        </div>
+      </div>
     </div>
+  </section>
 
-    <script src="script.js"></script>
+  <!-- Products -->
+  <section id="products" class="store-products-section">
+    <div class="container">
+      <h2 class="section-title">Popular ID Cards</h2>
+      <div id="product-grid" class="product-grid">
+        <!-- Products rendered here -->
+      </div>
+      <div id="products-empty" class="loading" style="display:none;">
+        <i class="fas fa-box-open"></i>
+        <p>No products yet. Please check back soon.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Cart Drawer -->
+  <div id="drawer-overlay" class="drawer-overlay"></div>
+  <aside id="cart-drawer" class="cart-drawer">
+    <div class="cart-header">
+      <h3><i class="fas fa-shopping-cart"></i> Your Cart</h3>
+      <button id="close-cart" class="close-button" aria-label="Close cart"><i class="fas fa-times"></i></button>
+    </div>
+    <div id="cart-items" class="cart-items"></div>
+    <div class="cart-summary">
+      <div class="cart-row">
+        <span>Subtotal</span>
+        <strong id="cart-subtotal">$0.00</strong>
+      </div>
+      <div class="cart-row small"><span>Shipping</span><span>Calculated at checkout</span></div>
+    </div>
+    <div class="checkout">
+      <h4>Customer Info</h4>
+      <form id="checkout-form" class="checkout-form">
+        <input type="text" id="cust-name" name="name" placeholder="Full name" required />
+        <input type="email" id="cust-email" name="email" placeholder="Email" required />
+        <input type="tel" id="cust-phone" name="phone" placeholder="Phone" />
+        <input type="text" id="cust-address" name="address" placeholder="Address" required />
+        <div class="form-row">
+          <input type="text" id="cust-city" name="city" placeholder="City" required />
+          <input type="text" id="cust-postal" name="postal_code" placeholder="Postal code" required />
+        </div>
+        <button type="submit" class="save-button" id="place-order-btn">
+          <i class="fas fa-credit-card"></i> Place Order
+        </button>
+      </form>
+    </div>
+  </aside>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <div class="container">
+      <div class="footer-content">
+        <div class="footer-section">
+          <div class="footer-logo"><i class="fas fa-id-card"></i><span>ID Cards Shop</span></div>
+          <p>Custom ID cards with premium finishes and fast shipping.</p>
+        </div>
+        <div class="footer-section">
+          <h4>Company</h4>
+          <ul>
+            <li><a href="#products">Shop</a></li>
+            <li><a href="admin.html">Admin</a></li>
+          </ul>
+        </div>
+        <div class="footer-section">
+          <h4>Legal</h4>
+          <ul>
+            <li><a href="#">Privacy Policy</a></li>
+            <li><a href="#">Terms of Service</a></li>
+          </ul>
+        </div>
+        <div class="footer-section">
+          <h4>Follow</h4>
+          <div class="social-links">
+            <a href="#"><i class="fab fa-facebook"></i></a>
+            <a href="#"><i class="fab fa-twitter"></i></a>
+            <a href="#"><i class="fab fa-instagram"></i></a>
+          </div>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <p>&copy; 2025 ID Cards Shop. All rights reserved.</p>
+      </div>
+    </div>
+  </footer>
+
+  <script src="script.js"></script>
+  <script>
+    // minimal nav/cart toggles (rest handled in script.js)
+    document.addEventListener('DOMContentLoaded', () => {
+      const cartBtn = document.getElementById('cart-button');
+      const closeBtn = document.getElementById('close-cart');
+      const drawer = document.getElementById('cart-drawer');
+      const overlay = document.getElementById('drawer-overlay');
+      const hamburger = document.getElementById('hamburger');
+      const navMenu = document.querySelector('.nav-menu');
+
+      function openCart() { drawer.classList.add('open'); overlay.classList.add('show'); }
+      function closeCart() { drawer.classList.remove('open'); overlay.classList.remove('show'); }
+      cartBtn && cartBtn.addEventListener('click', (e) => { e.preventDefault(); openCart(); });
+      closeBtn && closeBtn.addEventListener('click', closeCart);
+      overlay && overlay.addEventListener('click', closeCart);
+      hamburger && hamburger.addEventListener('click', () => { navMenu.classList.toggle('active'); hamburger.classList.toggle('active'); });
+    });
+  </script>
+  <div id="toast-root"></div>
 </body>
-</html>
+ </html>

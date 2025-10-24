@@ -1,4 +1,4 @@
-// AdReward Hub - Admin Panel JavaScript
+// Admin - Products and Orders Management
 
 // Supabase Configuration
 const SUPABASE_URL = 'https://fadntlqkrvmoqhpbtjuq.supabase.co';
@@ -7,762 +7,354 @@ const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBh
 // Initialize Supabase client
 const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-// Admin credentials (in production, these should be environment variables)
+// Local admin credentials (demo)
 const ADMIN_CREDENTIALS = {
-    email: 'admin@adreward.com',
-    password: 'admin123'
+  email: localStorage.getItem('adminUsername') || 'admin@idcards.shop',
+  password: localStorage.getItem('adminPassword') || 'admin123'
 };
 
-// Global variables
+// State
 let isAdminLoggedIn = false;
-let ads = [];
-let currentTab = 'ads';
+let products = [];
+let orders = [];
 let editingAdId = null;
 
-// Initialize admin panel
-document.addEventListener('DOMContentLoaded', function() {
-    checkAuthStatus();
-    setupEventListeners();
-    
-    // Only load data if admin is logged in
-    if (localStorage.getItem('adminLoggedIn') === 'true') {
-        loadAds();
-        updateDashboardStats();
-    }
+document.addEventListener('DOMContentLoaded', function () {
+  checkAuthStatus();
+  setupEventListeners();
+  if (localStorage.getItem('adminLoggedIn') === 'true') {
+    loadProducts();
+    loadOrders();
+    updateDashboardStats();
+  }
+  setTimeout(loadSettings, 100);
 });
 
-// Check authentication status
 function checkAuthStatus() {
-    const isLoggedIn = localStorage.getItem('adminLoggedIn') === 'true';
-    const loginForm = document.getElementById('login-form');
-    const adminDashboard = document.getElementById('admin-dashboard');
-    
-    if (isLoggedIn) {
-        isAdminLoggedIn = true;
-        if (loginForm) loginForm.style.display = 'none';
-        if (adminDashboard) adminDashboard.style.display = 'block';
-    } else {
-        isAdminLoggedIn = false;
-        if (loginForm) loginForm.style.display = 'block';
-        if (adminDashboard) adminDashboard.style.display = 'none';
-    }
-}
-
-// Setup event listeners
-function setupEventListeners() {
-    // Login form
-    const loginForm = document.getElementById('admin-login');
-    if (loginForm) {
-        loginForm.addEventListener('submit', handleLogin);
-    }
-    
-    // Add ad form
-    const addAdForm = document.getElementById('new-ad-form');
-    if (addAdForm) {
-        addAdForm.addEventListener('submit', handleAddAd);
-    }
-    
-    // Search and filter
-    const searchInput = document.getElementById('search-ads');
-    const filterSelect = document.getElementById('filter-category');
-    
-    if (searchInput) {
-        searchInput.addEventListener('input', filterAds);
-    }
-    
-    if (filterSelect) {
-        filterSelect.addEventListener('change', filterAds);
-    }
-    
-    // Settings forms
-    const generalSettings = document.getElementById('general-settings');
-    const securitySettings = document.getElementById('security-settings');
-    
-    if (generalSettings) {
-        generalSettings.addEventListener('submit', handleGeneralSettings);
-    }
-    
-    if (securitySettings) {
-        securitySettings.addEventListener('submit', handleSecuritySettings);
-    }
-    
-    // Close modal when clicking outside
-    window.addEventListener('click', function(event) {
-        const editModal = document.getElementById('edit-ad-modal');
-        if (event.target === editModal) {
-            closeEditModal();
-        }
-    });
-}
-
-// Handle login
-function handleLogin(e) {
-    e.preventDefault();
-    
-    const email = document.getElementById('username').value;
-    const password = document.getElementById('password').value;
-    
-    // Check against admin credentials
-    if (email === ADMIN_CREDENTIALS.email && password === ADMIN_CREDENTIALS.password) {
-        // Login successful
-        isAdminLoggedIn = true;
-        localStorage.setItem('adminLoggedIn', 'true');
-        localStorage.setItem('adminUser', JSON.stringify({ 
-            email: ADMIN_CREDENTIALS.email, 
-            loginTime: new Date().toISOString() 
-        }));
-        
-        checkAuthStatus();
-        
-        // Load data after successful login
-        loadAds();
-        updateDashboardStats();
-        
-        showNotification('Login successful!', 'success');
-    } else {
-        showNotification('Invalid credentials. Please try again.', 'error');
-    }
-}
-
-// Handle logout
-function logout() {
-    localStorage.removeItem('adminLoggedIn');
-    localStorage.removeItem('adminUser');
+  const isLoggedIn = localStorage.getItem('adminLoggedIn') === 'true';
+  const loginForm = document.getElementById('login-form');
+  const adminDashboard = document.getElementById('admin-dashboard');
+  if (isLoggedIn) {
+    isAdminLoggedIn = true;
+    if (loginForm) loginForm.style.display = 'none';
+    if (adminDashboard) adminDashboard.style.display = 'block';
+  } else {
     isAdminLoggedIn = false;
+    if (loginForm) loginForm.style.display = 'block';
+    if (adminDashboard) adminDashboard.style.display = 'none';
+  }
+}
+
+function setupEventListeners() {
+  const loginForm = document.getElementById('admin-login');
+  if (loginForm) loginForm.addEventListener('submit', handleLogin);
+
+  const newProductForm = document.getElementById('new-product-form');
+  if (newProductForm) newProductForm.addEventListener('submit', handleAddProduct);
+
+  const securitySettings = document.getElementById('security-settings');
+  if (securitySettings) securitySettings.addEventListener('submit', handleSecuritySettings);
+
+  window.addEventListener('click', function (event) {
+    const editModal = document.getElementById('edit-ad-modal');
+    if (event.target === editModal) closeEditModal();
+  });
+}
+
+function handleLogin(e) {
+  e.preventDefault();
+  const email = document.getElementById('username').value;
+  const password = document.getElementById('password').value;
+  if (email === ADMIN_CREDENTIALS.email && password === ADMIN_CREDENTIALS.password) {
+    isAdminLoggedIn = true;
+    localStorage.setItem('adminLoggedIn', 'true');
+    localStorage.setItem('adminUser', JSON.stringify({ email, loginTime: new Date().toISOString() }));
     checkAuthStatus();
-    showNotification('Logged out successfully.', 'info');
+    loadProducts();
+    loadOrders();
+    updateDashboardStats();
+    showNotification('Login successful!', 'success');
+  } else {
+    showNotification('Invalid credentials. Please try again.', 'error');
+  }
 }
 
-// Load ads from Supabase
-async function loadAds() {
-    try {
-        const { data, error } = await supabase
-            .from('ads')
-            .select('*')
-            .order('created_at', { ascending: false });
-        
-        if (error) {
-            console.error('Error loading ads:', error);
-            showNotification('Error loading ads from database.', 'error');
-            ads = [];
-        } else {
-            ads = data || [];
-        }
-        
-        displayAdsTable();
-        updateDashboardStats();
-        
-    } catch (error) {
-        console.error('Error loading ads:', error);
-        showNotification('Error loading ads from database.', 'error');
-        ads = [];
-        displayAdsTable();
-    }
+function logout() {
+  localStorage.removeItem('adminLoggedIn');
+  localStorage.removeItem('adminUser');
+  isAdminLoggedIn = false;
+  checkAuthStatus();
+  showNotification('Logged out successfully.', 'info');
 }
 
-
-// Display ads in table
-function displayAdsTable() {
-    const tableBody = document.getElementById('ads-list-content');
-    if (!tableBody) return;
-    
-    if (ads.length === 0) {
-        tableBody.innerHTML = `
-            <div style="text-align: center; padding: 40px; color: #64748b;">
-                <i class="fas fa-ad" style="font-size: 3rem; margin-bottom: 20px; color: #6366f1;"></i>
-                <p>No ads found. Click "Add New Ad" to create your first advertisement.</p>
-            </div>
-        `;
-        return;
-    }
-    
-    tableBody.innerHTML = ads.map(ad => `
-        <div class="ad-row" data-ad-id="${ad.id}">
-            <div class="col-title" data-label="Title">${ad.title}</div>
-            <div class="col-category" data-label="Category">${ad.category}</div>
-            <div class="col-reward" data-label="Points">${ad.points} pt${ad.points > 1 ? 's' : ''}</div>
-            <div class="col-duration" data-label="Duration">${ad.duration}s</div>
-            <div class="col-status ${ad.status}" data-label="Status">${ad.status}</div>
-            <div class="col-views" data-label="Views">${ad.views || 0}</div>
-            <div class="col-actions" data-label="Actions">
-                <button class="action-button edit-button" onclick="editAd(${ad.id})">
-                    <i class="fas fa-edit"></i> Edit
-                </button>
-                <button class="action-button delete-button" onclick="deleteAd(${ad.id})">
-                    <i class="fas fa-trash"></i> Delete
-                </button>
-            </div>
-        </div>
-    `).join('');
-}
-
-// Show add ad form
-function showAddAdForm() {
-    const form = document.getElementById('add-ad-form');
-    if (form) {
-        form.style.display = 'block';
-        form.scrollIntoView({ behavior: 'smooth' });
-    }
-}
-
-// Hide add ad form
-function hideAddAdForm() {
-    const form = document.getElementById('add-ad-form');
-    if (form) {
-        form.style.display = 'none';
-        document.getElementById('new-ad-form').reset();
-    }
-}
-
-// Handle add ad form submission
-function handleAddAd(e) {
-    e.preventDefault();
-    
-    const formData = new FormData(e.target);
-    const newAd = {
-        id: Date.now(), // Simple ID generation
-        title: formData.get('title'),
-        description: formData.get('description'),
-        category: formData.get('category'),
-        url: formData.get('url'),
-        points: parseInt(formData.get('reward')),
-        duration: parseInt(formData.get('duration')),
-        status: formData.get('status'),
-        views: 0,
-        code: formData.get('code'),
-        createdAt: new Date().toISOString()
-    };
-    
-    // Validate required fields
-    if (!newAd.title || !newAd.category || !newAd.url || !newAd.points || !newAd.duration) {
-        showNotification('Please fill in all required fields.', 'error');
-        return;
-    }
-    
-    // Validate URL
-    try {
-        new URL(newAd.url);
-    } catch {
-        showNotification('Please enter a valid URL.', 'error');
-        return;
-    }
-    
-    // Validate points amount
-    if (newAd.points <= 0 || newAd.points > 10) {
-        showNotification('Points amount must be between 1 and 10.', 'error');
-        return;
-    }
-    
-    // Validate duration
-    if (newAd.duration < 5 || newAd.duration > 300) {
-        showNotification('Duration must be between 5 and 300 seconds.', 'error');
-        return;
-    }
-    
-    // Save ad to Supabase
-    try {
-        const { data, error } = await supabase
-            .from('ads')
-            .insert([newAd])
-            .select()
-            .single();
-        
-        if (error) {
-            console.error('Error creating ad:', error);
-            showNotification('Error creating ad. Please try again.', 'error');
-            return;
-        }
-        
-        // Add to local array
-        ads.unshift(data);
-        displayAdsTable();
-        updateDashboardStats();
-        
-        // Hide form and show success message
-        hideAddAdForm();
-        showNotification('Ad created successfully!', 'success');
-        
-    } catch (error) {
-        console.error('Error creating ad:', error);
-        showNotification('Error creating ad. Please try again.', 'error');
-    }
-}
-
-// Edit ad
-function editAd(adId) {
-    const ad = ads.find(a => a.id === adId);
-    if (!ad) return;
-    
-    editingAdId = adId;
-    
-    // Populate edit form
-    document.getElementById('edit-ad-id').value = ad.id;
-    document.getElementById('edit-ad-title').value = ad.title;
-    document.getElementById('edit-ad-description').value = ad.description;
-    document.getElementById('edit-ad-category').value = ad.category;
-    document.getElementById('edit-ad-url').value = ad.url;
-    document.getElementById('edit-ad-reward').value = ad.points;
-    document.getElementById('edit-ad-duration').value = ad.duration;
-    document.getElementById('edit-ad-status').value = ad.status;
-    document.getElementById('edit-ad-code').value = ad.code || '';
-    
-    // Show modal
-    const modal = document.getElementById('edit-ad-modal');
-    if (modal) {
-        modal.style.display = 'block';
-        document.body.style.overflow = 'hidden';
-    }
-}
-
-// Save edited ad
-function saveEditedAd() {
-    const adId = parseInt(document.getElementById('edit-ad-id').value);
-    const adIndex = ads.findIndex(a => a.id === adId);
-    
-    if (adIndex === -1) {
-        showNotification('Ad not found.', 'error');
-        return;
-    }
-    
-    // Get form data
-    const title = document.getElementById('edit-ad-title').value;
-    const description = document.getElementById('edit-ad-description').value;
-    const category = document.getElementById('edit-ad-category').value;
-    const url = document.getElementById('edit-ad-url').value;
-    const points = parseInt(document.getElementById('edit-ad-reward').value);
-    const duration = parseInt(document.getElementById('edit-ad-duration').value);
-    const status = document.getElementById('edit-ad-status').value;
-    const code = document.getElementById('edit-ad-code').value;
-    
-    // Validate data
-    if (!title || !category || !url || !points || !duration) {
-        showNotification('Please fill in all required fields.', 'error');
-        return;
-    }
-    
-    try {
-        new URL(url);
-    } catch {
-        showNotification('Please enter a valid URL.', 'error');
-        return;
-    }
-    
-    if (points <= 0 || points > 10) {
-        showNotification('Points amount must be between 1 and 10.', 'error');
-        return;
-    }
-    
-    if (duration < 5 || duration > 300) {
-        showNotification('Duration must be between 5 and 300 seconds.', 'error');
-        return;
-    }
-    
-    // Update ad in Supabase
-    try {
-        const { data, error } = await supabase
-            .from('ads')
-            .update({
-                title,
-                description,
-                category,
-                url,
-                points,
-                duration,
-                status,
-                code,
-                updated_at: new Date().toISOString()
-            })
-            .eq('id', adId)
-            .select()
-            .single();
-        
-        if (error) {
-            console.error('Error updating ad:', error);
-            showNotification('Error updating ad. Please try again.', 'error');
-            return;
-        }
-        
-        // Update local array
-        ads[adIndex] = data;
-        displayAdsTable();
-        updateDashboardStats();
-        closeEditModal();
-        showNotification('Ad updated successfully!', 'success');
-        
-    } catch (error) {
-        console.error('Error updating ad:', error);
-        showNotification('Error updating ad. Please try again.', 'error');
-    }
-}
-
-// Close edit modal
-function closeEditModal() {
-    const modal = document.getElementById('edit-ad-modal');
-    if (modal) {
-        modal.style.display = 'none';
-        document.body.style.overflow = 'auto';
-    }
-    editingAdId = null;
-}
-
-// Delete ad
-function deleteAd(adId) {
-    if (!confirm('Are you sure you want to delete this ad? This action cannot be undone.')) {
-        return;
-    }
-    
-    const adIndex = ads.findIndex(a => a.id === adId);
-    if (adIndex === -1) {
-        showNotification('Ad not found.', 'error');
-        return;
-    }
-    
-    const adTitle = ads[adIndex].title;
-    
-    // Delete from Supabase
-    try {
-        const { error } = await supabase
-            .from('ads')
-            .delete()
-            .eq('id', adId);
-        
-        if (error) {
-            console.error('Error deleting ad:', error);
-            showNotification('Error deleting ad. Please try again.', 'error');
-            return;
-        }
-        
-        // Remove from local array
-        ads.splice(adIndex, 1);
-        displayAdsTable();
-        updateDashboardStats();
-        showNotification(`Ad "${adTitle}" deleted successfully.`, 'success');
-        
-    } catch (error) {
-        console.error('Error deleting ad:', error);
-        showNotification('Error deleting ad. Please try again.', 'error');
-    }
-}
-
-// Filter ads
-function filterAds() {
-    const searchTerm = document.getElementById('search-ads').value.toLowerCase();
-    const categoryFilter = document.getElementById('filter-category').value;
-    
-    const filteredAds = ads.filter(ad => {
-        const matchesSearch = ad.title.toLowerCase().includes(searchTerm) ||
-                            ad.description.toLowerCase().includes(searchTerm);
-        const matchesCategory = !categoryFilter || ad.category === categoryFilter;
-        
-        return matchesSearch && matchesCategory;
-    });
-    
-    displayFilteredAds(filteredAds);
-}
-
-// Display filtered ads
-function displayFilteredAds(filteredAds) {
-    const tableBody = document.getElementById('ads-list-content');
-    if (!tableBody) return;
-    
-    if (filteredAds.length === 0) {
-        tableBody.innerHTML = `
-            <div style="text-align: center; padding: 40px; color: #64748b;">
-                <i class="fas fa-search" style="font-size: 3rem; margin-bottom: 20px; color: #6366f1;"></i>
-                <p>No ads match your search criteria.</p>
-            </div>
-        `;
-        return;
-    }
-    
-    tableBody.innerHTML = filteredAds.map(ad => `
-        <div class="ad-row" data-ad-id="${ad.id}">
-            <div class="col-title" data-label="Title">${ad.title}</div>
-            <div class="col-category" data-label="Category">${ad.category}</div>
-            <div class="col-reward" data-label="Points">${ad.points} pt${ad.points > 1 ? 's' : ''}</div>
-            <div class="col-duration" data-label="Duration">${ad.duration}s</div>
-            <div class="col-status ${ad.status}" data-label="Status">${ad.status}</div>
-            <div class="col-views" data-label="Views">${ad.views || 0}</div>
-            <div class="col-actions" data-label="Actions">
-                <button class="action-button edit-button" onclick="editAd(${ad.id})">
-                    <i class="fas fa-edit"></i> Edit
-                </button>
-                <button class="action-button delete-button" onclick="deleteAd(${ad.id})">
-                    <i class="fas fa-trash"></i> Delete
-                </button>
-            </div>
-        </div>
-    `).join('');
-}
-
-// Show tab
+// Tabs
 function showTab(tabName) {
-    // Hide all tab contents
-    const tabContents = document.querySelectorAll('.tab-content');
-    tabContents.forEach(content => content.classList.remove('active'));
-    
-    // Remove active class from all tab buttons
-    const tabButtons = document.querySelectorAll('.tab-button');
-    tabButtons.forEach(button => button.classList.remove('active'));
-    
-    // Show selected tab content
-    const selectedTab = document.getElementById(`${tabName}-tab`);
-    if (selectedTab) {
-        selectedTab.classList.add('active');
-    }
-    
-    // Add active class to selected tab button
-    const selectedButton = document.querySelector(`[onclick="showTab('${tabName}')"]`);
-    if (selectedButton) {
-        selectedButton.classList.add('active');
-    }
-    
-    currentTab = tabName;
-    
-    // Load tab-specific data
-    if (tabName === 'analytics') {
-        loadAnalytics();
-    }
+  document.querySelectorAll('.tab-content').forEach((c) => c.classList.remove('active'));
+  document.querySelectorAll('.tab-button').forEach((b) => b.classList.remove('active'));
+  document.getElementById(`${tabName}-tab`)?.classList.add('active');
+  document.querySelector(`[onclick="showTab('${tabName}')"]`)?.classList.add('active');
+  if (tabName === 'products') loadProducts();
+  if (tabName === 'orders') loadOrders();
 }
 
-// Load analytics data
-async function loadAnalytics() {
-    try {
-        // Get ads data
-        const { data: adsData, error: adsError } = await supabase
-            .from('ads')
-            .select('*');
-        
-        if (adsError) {
-            console.error('Error loading analytics data:', adsError);
-            return;
-        }
-        
-        // Get user profiles data
-        const { data: usersData, error: usersError } = await supabase
-            .from('user_profiles')
-            .select('*');
-        
-        if (usersError) {
-            console.error('Error loading user data:', usersError);
-        }
-        
-        const totalAds = adsData.length;
-        const activeAds = adsData.filter(ad => ad.status === 'active').length;
-        const totalViews = adsData.reduce((sum, ad) => sum + (ad.views || 0), 0);
-        const totalPoints = usersData ? usersData.reduce((sum, user) => sum + (user.points || 0), 0) : 0;
-        const totalUsers = usersData ? usersData.length : 0;
-        
-        // Update analytics cards
-        updateAnalyticsCard('total-ads-analytics', totalAds);
-        updateAnalyticsCard('active-ads-analytics', activeAds);
-        updateAnalyticsCard('total-views-analytics', totalViews);
-        updateAnalyticsCard('total-revenue-analytics', `${totalPoints} pts`);
-        updateAnalyticsCard('total-users-analytics', totalUsers);
-        
-        // Load top performing ads
-        loadTopAds(adsData);
-        
-        // Load category distribution
-        loadCategoryDistribution(adsData);
-        
-    } catch (error) {
-        console.error('Error loading analytics:', error);
+// Products CRUD
+function showAddProductForm() { document.getElementById('add-product-form').style.display = 'block'; }
+function hideAddProductForm() { document.getElementById('add-product-form').style.display = 'none'; document.getElementById('new-product-form').reset(); }
+
+async function handleAddProduct(e) {
+  e.preventDefault();
+  const form = e.target;
+  const title = form.title.value.trim();
+  const price = parseFloat(form.price.value);
+  const description = form.description.value.trim();
+  const status = document.getElementById('prod-status').value;
+  const file = document.getElementById('prod-image').files[0];
+
+  if (!title || isNaN(price)) return showNotification('Please provide title and price', 'error');
+
+  let image_url = null;
+  try {
+    if (file) {
+      const bucket = 'product-images';
+      const path = `${Date.now()}_${file.name}`;
+      const { error: upErr } = await supabase.storage.from(bucket).upload(path, file, { cacheControl: '3600', upsert: false });
+      if (upErr) throw upErr;
+      const { data: pub } = supabase.storage.from(bucket).getPublicUrl(path);
+      image_url = pub?.publicUrl || null;
     }
+    const { error } = await supabase.from('products').insert({ title, price, description, status, image_url });
+    if (error) throw error;
+    showNotification('Product created', 'success');
+    hideAddProductForm();
+    loadProducts();
+  } catch (err) {
+    console.error('addProduct', err);
+    showNotification('Failed to create product', 'error');
+  }
 }
 
-// Update analytics card
-function updateAnalyticsCard(elementId, value) {
-    const element = document.getElementById(elementId);
-    if (element) {
-        element.textContent = value;
-    }
+async function loadProducts() {
+  try {
+    const { data, error } = await supabase.from('products').select('*').order('created_at', { ascending: false });
+    if (error) throw error;
+    products = data || [];
+    renderProductsTable();
+    updateDashboardStats();
+  } catch (e) {
+    console.error('loadProducts', e);
+    products = [];
+    renderProductsTable();
+  }
 }
 
-// Load top performing ads
-function loadTopAds(adsData = ads) {
-    const topAdsList = document.getElementById('top-ads-list');
-    if (!topAdsList) return;
-    
-    const topAds = adsData
-        .sort((a, b) => (b.views || 0) - (a.views || 0))
-        .slice(0, 5);
-    
-    if (topAds.length === 0) {
-        topAdsList.innerHTML = '<p style="text-align: center; color: #64748b;">No data available</p>';
-        return;
-    }
-    
-    topAdsList.innerHTML = topAds.map(ad => `
-        <div class="top-ad-item">
-            <div class="ad-name">${ad.title}</div>
-            <div class="ad-views">${ad.views || 0} views</div>
-        </div>
-    `).join('');
+function renderProductsTable(list = products) {
+  const body = document.getElementById('products-list');
+  if (!body) return;
+  if (!list.length) {
+    body.innerHTML = '<div style="text-align:center;padding:40px;color:#64748b"><i class="fas fa-box" style="font-size:3rem;color:#6366f1"></i><p>No products yet</p></div>';
+    return;
+  }
+  body.innerHTML = list.map(p => `
+    <div class="ad-row" data-id="${p.id}">
+      <div class="col-title" data-label="Title">${p.title}</div>
+      <div class="col-category" data-label="Price">$${Number(p.price).toFixed(2)}</div>
+      <div class="col-reward" data-label="Status">${p.status}</div>
+      <div class="col-duration" data-label="Image">${p.image_url ? '<a href="'+p.image_url+'" target="_blank">View</a>' : '-'}</div>
+      <div class="col-status" data-label="Created">${new Date(p.created_at).toLocaleDateString()}</div>
+      <div class="col-views" data-label="Actions">
+        <button class="action-button edit-button" onclick="editAd(${p.id})"><i class="fas fa-edit"></i> Edit</button>
+        <button class="action-button delete-button" onclick="deleteAd(${p.id})"><i class="fas fa-trash"></i> Delete</button>
+      </div>
+    </div>
+  `).join('');
+
+  const search = document.getElementById('search-products');
+  if (search) {
+    search.oninput = () => {
+      const q = (search.value || '').toLowerCase();
+      const filtered = products.filter(p => (p.title || '').toLowerCase().includes(q) || (p.description || '').toLowerCase().includes(q));
+      renderProductsTable(filtered);
+    };
+  }
 }
 
-// Load category distribution
-function loadCategoryDistribution(adsData = ads) {
-    const categoryStats = {};
-    adsData.forEach(ad => {
-        categoryStats[ad.category] = (categoryStats[ad.category] || 0) + 1;
+function editAd(id) {
+  const p = products.find(x => String(x.id) === String(id));
+  if (!p) return;
+  editingAdId = p.id;
+  document.getElementById('edit-ad-id').value = p.id;
+  document.getElementById('edit-ad-title').value = p.title;
+  document.getElementById('edit-ad-reward').value = p.price;
+  document.getElementById('edit-ad-description').value = p.description || '';
+  document.getElementById('edit-ad-status').value = p.status;
+  document.getElementById('edit-ad-modal').style.display = 'block';
+  document.body.style.overflow = 'hidden';
+}
+
+async function saveEditedAd() {
+  const id = document.getElementById('edit-ad-id').value;
+  const title = document.getElementById('edit-ad-title').value.trim();
+  const price = parseFloat(document.getElementById('edit-ad-reward').value);
+  const description = document.getElementById('edit-ad-description').value.trim();
+  const status = document.getElementById('edit-ad-status').value;
+  const file = document.getElementById('edit-image').files[0];
+
+  if (!title || isNaN(price)) return showNotification('Title and price required', 'error');
+
+  let update = { title, price, description, status, updated_at: new Date().toISOString() };
+  try {
+    if (file) {
+      const bucket = 'product-images';
+      const path = `${Date.now()}_${file.name}`;
+      const { error: upErr } = await supabase.storage.from(bucket).upload(path, file, { cacheControl: '3600', upsert: false });
+      if (upErr) throw upErr;
+      const { data: pub } = supabase.storage.from(bucket).getPublicUrl(path);
+      update.image_url = pub?.publicUrl || null;
+    }
+    const { error } = await supabase.from('products').update(update).eq('id', id);
+    if (error) throw error;
+    showNotification('Product updated', 'success');
+    closeEditModal();
+    loadProducts();
+  } catch (err) {
+    console.error('saveEditedAd', err);
+    showNotification('Failed to update product', 'error');
+  }
+}
+
+function closeEditModal() {
+  const modal = document.getElementById('edit-ad-modal');
+  if (modal) modal.style.display = 'none';
+  document.body.style.overflow = 'auto';
+  editingAdId = null;
+}
+
+async function deleteAd(id) {
+  if (!confirm('Delete this product?')) return;
+  try {
+    const { error } = await supabase.from('products').delete().eq('id', id);
+    if (error) throw error;
+    showNotification('Product deleted', 'success');
+    loadProducts();
+  } catch (err) {
+    console.error('deleteAd', err);
+    showNotification('Failed to delete product', 'error');
+  }
+}
+
+// Orders
+async function loadOrders() {
+  try {
+    const { data, error } = await supabase.from('orders').select('*').order('created_at', { ascending: false });
+    if (error) throw error;
+    orders = data || [];
+    renderOrders();
+    updateDashboardStats();
+  } catch (e) {
+    console.error('loadOrders', e);
+    orders = [];
+    renderOrders();
+  }
+}
+
+function renderOrders() {
+  const body = document.getElementById('orders-list');
+  if (!body) return;
+  if (!orders.length) {
+    body.innerHTML = '<div style="text-align:center;padding:40px;color:#64748b"><i class="fas fa-receipt" style="font-size:3rem;color:#6366f1"></i><p>No orders yet</p></div>';
+    return;
+  }
+  body.innerHTML = orders.map(o => `
+    <div class="ad-row" data-id="${o.id}">
+      <div class="col-title" data-label="Order ID">#${o.id}</div>
+      <div class="col-category" data-label="Customer">${o.customer_name}</div>
+      <div class="col-reward" data-label="Email">${o.customer_email}</div>
+      <div class="col-duration" data-label="Total">$${Number(o.total).toFixed(2)}</div>
+      <div class="col-status" data-label="Status">
+        <select class="order-status" data-id="${o.id}">
+          <option value="pending" ${o.status==='pending'?'selected':''}>pending</option>
+          <option value="processing" ${o.status==='processing'?'selected':''}>processing</option>
+          <option value="shipped" ${o.status==='shipped'?'selected':''}>shipped</option>
+          <option value="delivered" ${o.status==='delivered'?'selected':''}>delivered</option>
+          <option value="cancelled" ${o.status==='cancelled'?'selected':''}>cancelled</option>
+        </select>
+      </div>
+      <div class="col-views" data-label="Date">${new Date(o.created_at).toLocaleString()}</div>
+      <div class="col-actions" data-label="Actions">
+        <button class="action-button edit-button" onclick="viewOrder(${o.id})"><i class="fas fa-eye"></i> View</button>
+      </div>
+    </div>
+  `).join('');
+
+  body.querySelectorAll('.order-status').forEach(sel => {
+    sel.addEventListener('change', async (e) => {
+      const id = sel.getAttribute('data-id');
+      const status = sel.value;
+      try {
+        const { error } = await supabase.from('orders').update({ status, updated_at: new Date().toISOString() }).eq('id', id);
+        if (error) throw error;
+        showNotification('Status updated', 'success');
+        loadOrders();
+      } catch (err) {
+        console.error('update status', err);
+        showNotification('Failed to update status', 'error');
+      }
     });
-    
-    // This would typically be used to create a chart
-    // For now, we'll just log the data
-    console.log('Category distribution:', categoryStats);
+  });
 }
 
-// Update dashboard stats
-async function updateDashboardStats() {
-    const totalAds = ads.length;
-    const totalViews = ads.reduce((sum, ad) => sum + (ad.views || 0), 0);
-    const totalPoints = ads.reduce((sum, ad) => sum + (ad.points * (ad.views || 0)), 0);
-    
-    // Get total users count
-    let totalUsers = 0;
-    try {
-        const { data: usersData, error } = await supabase
-            .from('user_profiles')
-            .select('id');
-        
-        if (!error && usersData) {
-            totalUsers = usersData.length;
-        }
-    } catch (error) {
-        console.error('Error getting users count:', error);
-    }
-    
-    // Update stat cards
-    const totalAdsElement = document.getElementById('total-ads');
-    const totalViewsElement = document.getElementById('total-views');
-    const totalRevenueElement = document.getElementById('total-revenue');
-    const totalUsersElement = document.getElementById('total-users');
-    
-    if (totalAdsElement) totalAdsElement.textContent = totalAds;
-    if (totalViewsElement) totalViewsElement.textContent = totalViews;
-    if (totalRevenueElement) totalRevenueElement.textContent = `${totalPoints} pts`;
-    if (totalUsersElement) totalUsersElement.textContent = totalUsers;
+function viewOrder(id) {
+  const o = orders.find(x => String(x.id) === String(id));
+  if (!o) return;
+  alert(`Order #${o.id}\nItems: ${JSON.stringify(o.items, null, 2)}`);
 }
 
-// Handle general settings
-function handleGeneralSettings(e) {
-    e.preventDefault();
-    
-    const formData = new FormData(e.target);
-    const siteTitle = formData.get('siteTitle');
-    const defaultReward = parseInt(formData.get('defaultReward'));
-    const defaultDuration = parseInt(formData.get('defaultDuration'));
-    
-    // Save settings to localStorage
-    localStorage.setItem('siteTitle', siteTitle);
-    localStorage.setItem('defaultReward', defaultReward.toString());
-    localStorage.setItem('defaultDuration', defaultDuration.toString());
-    
-    showNotification('Settings saved successfully!', 'success');
-}
-
-// Handle security settings
+// Settings
 function handleSecuritySettings(e) {
-    e.preventDefault();
-    
-    const formData = new FormData(e.target);
-    const newUsername = formData.get('adminUsername');
-    const newPassword = formData.get('adminPassword');
-    
-    if (newUsername) {
-        localStorage.setItem('adminUsername', newUsername);
-    }
-    
-    if (newPassword) {
-        localStorage.setItem('adminPassword', newPassword);
-    }
-    
-    showNotification('Security settings updated successfully!', 'success');
-    
-    // Clear password field
-    document.getElementById('admin-password').value = '';
+  e.preventDefault();
+  const email = document.getElementById('admin-username').value;
+  const pwd = document.getElementById('admin-password').value;
+  if (email) localStorage.setItem('adminUsername', email);
+  if (pwd) localStorage.setItem('adminPassword', pwd);
+  showNotification('Admin credentials saved locally', 'success');
+  document.getElementById('admin-password').value = '';
 }
 
-// Load settings
 function loadSettings() {
-    const siteTitle = localStorage.getItem('siteTitle') || 'AdReward Hub';
-    const defaultReward = localStorage.getItem('defaultReward') || '1';
-    const defaultDuration = localStorage.getItem('defaultDuration') || '30';
-    const adminUsername = localStorage.getItem('adminUsername') || 'admin';
-    
-    // Populate settings forms
-    const siteTitleInput = document.getElementById('site-title');
-    const defaultRewardInput = document.getElementById('default-reward');
-    const defaultDurationInput = document.getElementById('default-duration');
-    const adminUsernameInput = document.getElementById('admin-username');
-    
-    if (siteTitleInput) siteTitleInput.value = siteTitle;
-    if (defaultRewardInput) defaultRewardInput.value = defaultReward;
-    if (defaultDurationInput) defaultDurationInput.value = defaultDuration;
-    if (adminUsernameInput) adminUsernameInput.value = adminUsername;
+  const email = localStorage.getItem('adminUsername') || 'admin@idcards.shop';
+  const emailInput = document.getElementById('admin-username');
+  if (emailInput) emailInput.value = email;
 }
 
-// Show notification
+// Notifications
 function showNotification(message, type = 'info') {
-    // Remove existing notifications
-    const existingNotifications = document.querySelectorAll('.notification');
-    existingNotifications.forEach(notification => notification.remove());
-    
-    // Create notification element
-    const notification = document.createElement('div');
-    notification.className = `notification notification-${type}`;
-    notification.innerHTML = `
-        <div class="notification-content">
-            <i class="fas fa-${type === 'success' ? 'check-circle' : type === 'error' ? 'exclamation-circle' : 'info-circle'}"></i>
-            <span>${message}</span>
-            <button class="notification-close" onclick="this.parentElement.parentElement.remove()">
-                <i class="fas fa-times"></i>
-            </button>
-        </div>
-    `;
-    
-    // Add styles
-    notification.style.cssText = `
-        position: fixed;
-        top: 20px;
-        right: 20px;
-        z-index: 3000;
-        background: ${type === 'success' ? '#10b981' : type === 'error' ? '#ef4444' : '#6366f1'};
-        color: white;
-        padding: 15px 20px;
-        border-radius: 10px;
-        box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
-        animation: slideInRight 0.3s ease;
-        max-width: 400px;
-    `;
-    
-    // Add to page
-    document.body.appendChild(notification);
-    
-    // Auto remove after 5 seconds
-    setTimeout(() => {
-        if (notification.parentElement) {
-            notification.remove();
-        }
-    }, 5000);
+  const existing = document.querySelectorAll('.notification');
+  existing.forEach(n => n.remove());
+  const el = document.createElement('div');
+  el.className = `notification notification-${type}`;
+  el.innerHTML = `
+    <div class="notification-content">
+      <i class="fas fa-${type === 'success' ? 'check-circle' : type === 'error' ? 'exclamation-circle' : 'info-circle'}"></i>
+      <span>${message}</span>
+      <button class="notification-close" onclick="this.parentElement.parentElement.remove()"><i class="fas fa-times"></i></button>
+    </div>`;
+  el.style.cssText = `position:fixed;top:20px;right:20px;z-index:3000;background:${type==='success'?'#10b981':type==='error'?'#ef4444':'#6366f1'};color:#fff;padding:15px 20px;border-radius:10px;box-shadow:0 10px 25px rgba(0,0,0,.2);max-width:400px;`;
+  document.body.appendChild(el);
+  setTimeout(()=>{ el.remove(); }, 5000);
 }
 
-// Load settings when settings tab is shown
-document.addEventListener('DOMContentLoaded', function() {
-    // Load settings after a short delay to ensure DOM is ready
-    setTimeout(loadSettings, 100);
-});
+// Dashboard stats
+async function updateDashboardStats() {
+  try {
+    const rev = orders.reduce((s, o) => s + (Number(o.total) || 0), 0);
+    const prodEl = document.getElementById('stat-products');
+    const ordEl = document.getElementById('stat-orders');
+    const revEl = document.getElementById('stat-revenue');
+    if (prodEl) prodEl.textContent = products.length;
+    if (ordEl) ordEl.textContent = orders.length;
+    if (revEl) revEl.textContent = `$${rev.toFixed(2)}`;
+  } catch {}
+}
 
-// Export functions for global access
-window.AdminPanel = {
-    showTab,
-    showAddAdForm,
-    hideAddAdForm,
-    editAd,
-    saveEditedAd,
-    closeEditModal,
-    deleteAd,
-    logout,
-    showNotification
-};
+// Expose for inline handlers
+window.AdminPanel = { showTab, showAddProductForm, hideAddProductForm, editAd, saveEditedAd, closeEditModal, deleteAd, logout };
